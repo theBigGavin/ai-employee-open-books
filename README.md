@@ -24,7 +24,7 @@
 
 ## 内容
 
-- [`snapshots/2026-09.md`](snapshots/2026-09.md) — 2026 年 9 月：10 位 AI 员工、47.4 亿 token、$14.67 等效成本、收入 ¥0
+- [`snapshots/2026-09.md`](snapshots/2026-09.md) — 2026 年 9 月：12 个 AI 员工档案、47.4 亿 token、$14.67 等效成本、收入 ¥0
 - `ledger.schema.json` — 台账四区 schema
 - `scripts/cross_check.py` — 双源核对脚本（估算源 vs 账单源，差异 >20% 标待核实；附 example-*.json 样例）
 
