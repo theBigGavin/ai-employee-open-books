@@ -1,0 +1,26 @@
+{
+  "schema_version": "opc-finance-ledger/v1",
+  "description": "Four-zone ledger for a one-person company whose workforce is AI agents. Zones: customers, revenue, expenses, reconciliation.",
+  "zones": {
+    "customers": {
+      "fields": { "count": "int", "active": "[customer]", "leads_count": "int", "intent_pool": "[intent]" },
+      "customer_fields": { "id": "代号（脱敏）", "name": "代号", "product": "str", "pricing": "str", "started": "date", "status": "str", "intent": "str", "note": "str" }
+    },
+    "revenue": {
+      "fields": { "count": "int", "entries": "[entry]", "note": "str" },
+      "rule": "实收 >=1 元即计；无进账如实记 0，不虚记"
+    },
+    "expenses": {
+      "fields": { "count": "int", "confirmed_total_cny": "number", "confirmed_total_usd": "number", "entries": "[entry]" },
+      "entry_fields": { "id": "exp-NNN", "category": "str", "item": "str", "amount_cny_est": "number|null", "amount_usd": "number|null", "basis": "str（决策依据/取数来源）", "status": "待核实 | verified-free | confirmed", "source": "str" }
+    },
+    "reconciliation": {
+      "fields": { "last_reconciled": "date", "reconciled_by": "str", "method": "str（双源核对：估算源 vs 账单源）", "checks": "[check]", "differences": "[diff]", "conclusion": "str" }
+    }
+  },
+  "red_lines": [
+    "不虚记收入：0 实收即为 0",
+    "估算与账单差异 >20% 一律标 待核实",
+    "内部路径/账号信息不随快照外发（发布前 grep 词表自检）"
+  ]
+}
