@@ -1,0 +1,158 @@
+{
+ "generated_at": "2026-12-28T09:45:00+08:00",
+ "scope": "per-profile Hermes state.db sessions; tokens=input+output+cache_read+cache_write+reasoning; month bucketed by started_at Asia/Shanghai",
+ "cost_usd": "unknown (billing not connected to invoice source; cost_status=unknown)",
+ "revenue_cny": 0,
+ "matrix": [
+  {
+   "profile": "ada",
+   "month": "2026-09",
+   "sessions": 4,
+   "tokens": 703858
+  },
+  {
+   "profile": "ada",
+   "month": "2026-11",
+   "sessions": 20,
+   "tokens": 28078862
+  },
+  {
+   "profile": "ada",
+   "month": "2026-12",
+   "sessions": 22,
+   "tokens": 50975739
+  },
+  {
+   "profile": "anran",
+   "month": "2026-11",
+   "sessions": 51,
+   "tokens": 123387008
+  },
+  {
+   "profile": "anran",
+   "month": "2026-12",
+   "sessions": 112,
+   "tokens": 234241958
+  },
+  {
+   "profile": "arch",
+   "month": "2026-11",
+   "sessions": 17,
+   "tokens": 15450212
+  },
+  {
+   "profile": "arch",
+   "month": "2026-12",
+   "sessions": 3,
+   "tokens": 5787086
+  },
+  {
+   "profile": "dean",
+   "month": "2026-11",
+   "sessions": 699,
+   "tokens": 770015374
+  },
+  {
+   "profile": "dean",
+   "month": "2026-12",
+   "sessions": 107,
+   "tokens": 128008955
+  },
+  {
+   "profile": "iris",
+   "month": "2026-11",
+   "sessions": 13,
+   "tokens": 16839895
+  },
+  {
+   "profile": "iris",
+   "month": "2026-12",
+   "sessions": 13,
+   "tokens": 42696542
+  },
+  {
+   "profile": "linjing",
+   "month": "2026-11",
+   "sessions": 11,
+   "tokens": 24415172
+  },
+  {
+   "profile": "linjing",
+   "month": "2026-12",
+   "sessions": 15,
+   "tokens": 29535116
+  },
+  {
+   "profile": "make",
+   "month": "2026-11",
+   "sessions": 267,
+   "tokens": 327405147
+  },
+  {
+   "profile": "make",
+   "month": "2026-12",
+   "sessions": 67,
+   "tokens": 201423987
+  },
+  {
+   "profile": "panming",
+   "month": "2026-09",
+   "sessions": 15,
+   "tokens": 6950963
+  },
+  {
+   "profile": "panming",
+   "month": "2026-11",
+   "sessions": 16,
+   "tokens": 26701488
+  },
+  {
+   "profile": "panming",
+   "month": "2026-12",
+   "sessions": 16,
+   "tokens": 42087380
+  },
+  {
+   "profile": "qianli",
+   "month": "2026-11",
+   "sessions": 11,
+   "tokens": 22297663
+  },
+  {
+   "profile": "qianli",
+   "month": "2026-12",
+   "sessions": 6,
+   "tokens": 11956842
+  },
+  {
+   "profile": "wenwen",
+   "month": "2026-11",
+   "sessions": 9,
+   "tokens": 8536292
+  },
+  {
+   "profile": "wenwen",
+   "month": "2026-12",
+   "sessions": 6,
+   "tokens": 6186061
+  },
+  {
+   "profile": "zhuangzi",
+   "month": "2026-09",
+   "sessions": 9,
+   "tokens": 36782693
+  },
+  {
+   "profile": "zhuangzi",
+   "month": "2026-11",
+   "sessions": 21,
+   "tokens": 45113568
+  },
+  {
+   "profile": "zhuangzi",
+   "month": "2026-12",
+   "sessions": 20,
+   "tokens": 53624751
+  }
+ ]
+}
