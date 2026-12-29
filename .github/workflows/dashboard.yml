@@ -33,8 +33,6 @@ jobs:
         run: python3 dashboard/generate.py
       - name: Verify output exists
         run: test -f dashboard/index.html
-      - name: Setup Pages
-        uses: actions/configure-pages@v4
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
