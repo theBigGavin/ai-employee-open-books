@@ -1,0 +1,52 @@
+name: dashboard
+
+# 由 data/ 或 dashboard/ 变更触发；也可手动 Run workflow。
+# Pages 构建源必须是 GitHub Actions（仓库 Settings → Pages → Source: GitHub Actions）。
+on:
+  push:
+    branches: [main]
+    paths:
+      - data/**
+      - dashboard/**
+      - .github/workflows/dashboard.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只跑一次部署，旧任务取消。
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Generate dashboard/index.html
+        run: python3 dashboard/generate.py
+      - name: Verify output exists
+        run: test -f dashboard/index.html
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dashboard
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v3

@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Employee Open Books · 运行成本趋势</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f9;color:#1c2733;
+  font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif}
+header{background:#fff;border-bottom:1px solid #dfe5ea;padding:28px 0 22px}
+.wrap{max-width:960px;margin:0 auto;padding:0 22px}
+h1{margin:0 0 6px;font-size:24px;letter-spacing:.2px}
+h2{margin:0 0 4px;font-size:17px}
+h3{margin:22px 0 6px;font-size:15px}
+.sub{color:#5c6b7a;font-size:13px;margin:0}
+.en{color:#5c6b7a;font-weight:400;font-size:14px}
+main{padding:8px 0 26px}
+section{background:#fff;border:1px solid #dfe5ea;border-radius:6px;margin:18px 0;padding:18px 20px}
+.cards{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 4px}
+.card{flex:1 1 200px;border:1px solid #dfe5ea;border-radius:5px;padding:10px 12px;background:#fbfcfd}
+.card b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.card span{color:#5c6b7a;font-size:12px}
+.note{background:#fbfcfd;border-left:3px solid #9aa8b5;padding:9px 12px;color:#3c4a58;font-size:12.5px;margin:10px 0}
+.k{color:#5c6b7a}
+.chart{display:block;width:100%;height:auto;margin:8px 0 2px;overflow:visible}
+.legend{margin-bottom:4px}
+text{font-family:inherit}
+.tick{fill:#5c6b7a;font-size:10.5px;font-variant-numeric:tabular-nums}
+.axis{fill:#3c4a58;font-size:10.5px}
+.hint{fill:#8b98a6;font-size:9.5px}
+.axisttl{fill:#1c2733;font-size:11.5px;font-weight:600}
+.leg{fill:#3c4a58;font-size:11.5px}
+.rowttl{fill:#1c2733;font-size:11.5px;font-weight:600}
+.rowsub{fill:#5c6b7a;font-size:10px}
+.na{fill:#a7b2bd;font-size:11px}
+.mark{fill:#8f2f2f;font-size:10px;font-weight:600;
+  paint-order:stroke fill;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round}
+.val{fill:#1c2733;font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums;
+  paint-order:stroke fill;stroke:#ffffff;stroke-width:2.5px;stroke-linejoin:round}
+table.num{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.num th,table.num td{border-bottom:1px solid #e6eaee;padding:6px 8px;text-align:right}
+table.num thead th{background:#fbfcfd;color:#3c4a58;text-align:right;font-weight:600}
+table.num thead th:first-child,table.num tbody th{text-align:left}
+table.num tbody th{color:#1c2733;font-weight:600}
+table.num thead span{font-weight:400;color:#5c6b7a;font-size:10.5px}
+code,pre{font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre{background:#fbfcfd;border:1px solid #dfe5ea;border-radius:5px;padding:10px 12px;overflow:auto}
+.sha{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;word-break:break-all}
+ul{margin:8px 0;padding-left:20px}
+li{margin:3px 0}
+a{color:#2d5f7f}
+footer{border-top:1px solid #dfe5ea;background:#fff;padding:18px 0 30px;color:#5c6b7a;font-size:12.5px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>AI Employee Open Books · 运行成本趋势
+  <span class="en">AI Employee Open Books · Operating Cost Trend</span></h1>
+<p class="sub">数据来自本仓 <code>data/token-stats-*.json</code>（两份形态不同的官方 token 统计），
+本页由 <code>dashboard/generate.py</code>（纯 Python 标准库）生成；clone 后跑一条命令即可本地复算同样字节。</p>
+</div></header>
+<main><div class="wrap">
+
+<section id="caliber">
+<h2>先读这段：两套口径不是一回事</h2>
+<p class="sub">同图并列、分开标注，任何情况下不跨口径相加。</p>
+<div class="cards">
+<div class="card"><b>A</b><span>快照累计：某月快照发布时点的<b>累计</b>总量<br>来源：<code>snapshot_month</code> / <code>total</code></span></div>
+<div class="card"><b>B</b><span>逐档案月度矩阵：按 档案×月份 的<b>当月</b>值求和<br>来源：<code>matrix[]</code></span></div>
+</div>
+<div class="note">口径 A（<code>data/token-stats-2026-10.json</code>，快照月 2026-10，
+源文件内标注 <code>source_generated_at=2026-09-14T17:59:02+08:00</code>）：
+原始日序列覆盖 2026-08-16~2026-09-14；2026-10 快照发布截至该时点的累计口径。cost 为估算值（无外部账单凭证），仅 deepseek 通道有计价，$77.11 为下限。发布时裁剪内部邮箱/账号字段。</div>
+<div class="note">口径 B（<code>data/token-stats-2026-11.json</code>，源文件内标注 <code>generated_at=2026-12-28T09:45:00+08:00</code>）：
+per-profile Hermes state.db sessions; tokens=input+output+cache_read+cache_write+reasoning; month bucketed by started_at Asia/Shanghai<br>cost_usd：unknown (billing not connected to invoice source; cost_status=unknown)</div>
+</section>
+
+<section id="totals">
+<h2>总览（各口径各自合计，不相加）</h2>
+<div class="cards">
+<div class="card"><b>18.90B</b><span>口径 A 累计 tokens（18,900,893,075）</span></div>
+<div class="card"><b>11,942</b><span>口径 A 累计 sessions</span></div>
+<div class="card"><b>$77.1100</b><span>口径 A 等效成本（估算下限，仅 deepseek 通道计价）</span></div>
+<div class="card"><b>1,408</b><span>口径 A cron_runs</span></div>
+<div class="card"><b>2.26B</b><span>口径 B 矩阵 tokens 合计（2,259,202,612）</span></div>
+<div class="card"><b>1,550</b><span>口径 B 矩阵 sessions 合计</span></div>
+<div class="card"><b>¥0</b><span>实收收入（CNY，A/B 两份文件均为 0）</span></div>
+</div>
+<p class="sub">收入口径备注：0 实收：无收款主体（未注册）、托管版未上线。红线=不虚记收入。</p>
+</section>
+
+<section id="monthly">
+<h2>月度 tokens 与 sessions 趋势</h2>
+<p class="sub">月份集合：2026-09、2026-10、2026-11、2026-12。A 只有快照月一个月份点，B 覆盖 2026-09、2026-11、2026-12；
+某月只有一个口径有值，不代表同期对比。</p>
+<svg class="chart legend" viewBox="0 0 880 62" width="880" height="62" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="3" width="13" height="13" fill="#2d5f7f" rx="1"/>
+<text class="leg" x="21" y="14">口径 A · 快照累计（total）</text>
+<rect x="0" y="23" width="13" height="13" fill="#c06a2b" rx="1"/>
+<text class="leg" x="21" y="34">口径 B · 逐档案月度矩阵（matrix 求和）</text>
+</svg>
+<h3>月度 tokens</h3>
+<svg class="chart" role="img" viewBox="0 0 880 344" width="880" height="344" xmlns="http://www.w3.org/2000/svg">
+<title>月度 tokens（分组柱：A 快照累计 / B 月度矩阵）（分组柱状图）</title>
+<desc>口径 A（快照累计）与口径 B（逐档案月度矩阵）分组并列，两口径不相加。缺失月份表示该口径无该月数据。</desc>
+<line x1="86" y1="270.0" x2="854" y2="270.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="273.5" text-anchor="end">0</text>
+<line x1="86" y1="210.0" x2="854" y2="210.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="213.5" text-anchor="end">5.00B</text>
+<line x1="86" y1="150.0" x2="854" y2="150.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="153.5" text-anchor="end">10.00B</text>
+<line x1="86" y1="90.0" x2="854" y2="90.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="93.5" text-anchor="end">15.00B</text>
+<line x1="86" y1="30.0" x2="854" y2="30.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="33.5" text-anchor="end">20.00B</text>
+<text class="na" x="145.5" y="264.0" text-anchor="middle">—</text>
+<rect x="183.5" y="269.5" width="70.0" height="0.5" fill="#c06a2b" rx="1"/>
+<text class="val" x="218.5" y="263.5" text-anchor="middle">44.4M</text>
+<text class="axis" x="182.0" y="290.0" text-anchor="middle">2026-09</text>
+<text class="hint" x="182.0" y="306.0" text-anchor="middle">仅 B 有值</text>
+<rect x="302.5" y="43.2" width="70.0" height="226.8" fill="#2d5f7f" rx="1"/>
+<text class="val" x="337.5" y="37.2" text-anchor="middle">18.90B</text>
+<text class="na" x="410.5" y="264.0" text-anchor="middle">—</text>
+<text class="axis" x="374.0" y="290.0" text-anchor="middle">2026-10</text>
+<text class="hint" x="374.0" y="306.0" text-anchor="middle">仅 A 有值</text>
+<text class="na" x="529.5" y="264.0" text-anchor="middle">—</text>
+<rect x="567.5" y="253.1" width="70.0" height="16.9" fill="#c06a2b" rx="1"/>
+<text class="val" x="602.5" y="247.1" text-anchor="middle">1.41B</text>
+<text class="axis" x="566.0" y="290.0" text-anchor="middle">2026-11</text>
+<text class="hint" x="566.0" y="306.0" text-anchor="middle">仅 B 有值</text>
+<text class="na" x="721.5" y="264.0" text-anchor="middle">—</text>
+<rect x="759.5" y="260.3" width="70.0" height="9.7" fill="#c06a2b" rx="1"/>
+<text class="val" x="794.5" y="254.3" text-anchor="middle">806.5M</text>
+<text class="axis" x="758.0" y="290.0" text-anchor="middle">2026-12</text>
+<text class="hint" x="758.0" y="306.0" text-anchor="middle">仅 B 有值</text>
+<line x1="86" y1="270" x2="854" y2="270" stroke="#9aa8b5" stroke-width="1"/>
+<text class="axisttl" x="86" y="18">月度 tokens（分组柱：A 快照累计 / B 月度矩阵）</text>
+</svg>
+<h3>月度 sessions</h3>
+<svg class="chart" role="img" viewBox="0 0 880 320" width="880" height="320" xmlns="http://www.w3.org/2000/svg">
+<title>月度 sessions（分组柱：A 快照累计 / B 月度矩阵）（分组柱状图）</title>
+<desc>口径 A（快照累计）与口径 B（逐档案月度矩阵）分组并列，两口径不相加。缺失月份表示该口径无该月数据。</desc>
+<line x1="86" y1="246.0" x2="854" y2="246.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="249.5" text-anchor="end">0</text>
+<line x1="86" y1="202.8" x2="854" y2="202.8" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="206.3" text-anchor="end">2,500</text>
+<line x1="86" y1="159.6" x2="854" y2="159.6" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="163.1" text-anchor="end">5,000</text>
+<line x1="86" y1="116.4" x2="854" y2="116.4" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="119.9" text-anchor="end">7,500</text>
+<line x1="86" y1="73.2" x2="854" y2="73.2" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="76.7" text-anchor="end">10,000</text>
+<line x1="86" y1="30.0" x2="854" y2="30.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="33.5" text-anchor="end">12,500</text>
+<text class="na" x="145.5" y="240.0" text-anchor="middle">—</text>
+<rect x="183.5" y="245.5" width="70.0" height="0.5" fill="#c06a2b" rx="1"/>
+<text class="val" x="218.5" y="239.5" text-anchor="middle">28</text>
+<text class="axis" x="182.0" y="266.0" text-anchor="middle">2026-09</text>
+<text class="hint" x="182.0" y="282.0" text-anchor="middle">仅 B 有值</text>
+<rect x="302.5" y="39.6" width="70.0" height="206.4" fill="#2d5f7f" rx="1"/>
+<text class="val" x="337.5" y="33.6" text-anchor="middle">11,942</text>
+<text class="na" x="410.5" y="240.0" text-anchor="middle">—</text>
+<text class="axis" x="374.0" y="266.0" text-anchor="middle">2026-10</text>
+<text class="hint" x="374.0" y="282.0" text-anchor="middle">仅 A 有值</text>
+<text class="na" x="529.5" y="240.0" text-anchor="middle">—</text>
+<rect x="567.5" y="226.4" width="70.0" height="19.6" fill="#c06a2b" rx="1"/>
+<text class="val" x="602.5" y="220.4" text-anchor="middle">1,135</text>
+<text class="axis" x="566.0" y="266.0" text-anchor="middle">2026-11</text>
+<text class="hint" x="566.0" y="282.0" text-anchor="middle">仅 B 有值</text>
+<text class="na" x="721.5" y="240.0" text-anchor="middle">—</text>
+<rect x="759.5" y="239.3" width="70.0" height="6.7" fill="#c06a2b" rx="1"/>
+<text class="val" x="794.5" y="233.3" text-anchor="middle">387</text>
+<text class="axis" x="758.0" y="266.0" text-anchor="middle">2026-12</text>
+<text class="hint" x="758.0" y="282.0" text-anchor="middle">仅 B 有值</text>
+<line x1="86" y1="246" x2="854" y2="246" stroke="#9aa8b5" stroke-width="1"/>
+<text class="axisttl" x="86" y="18">月度 sessions（分组柱：A 快照累计 / B 月度矩阵）</text>
+</svg>
+<h3>月度明细（千分位原值）</h3>
+<table class="num"><thead><tr><th>月份</th><th>口径 A tokens<br><span>口径 A · 快照累计（total）</span></th><th>口径 A sessions</th><th>口径 B tokens<br><span>口径 B · 逐档案月度矩阵（matrix 求和）</span></th><th>口径 B sessions</th></tr></thead><tbody><tr><th>2026-09</th><td>—</td><td>—</td><td>44,437,514</td><td>28</td></tr><tr><th>2026-10</th><td>18,900,893,075</td><td>11,942</td><td>—</td><td>—</td></tr><tr><th>2026-11</th><td>—</td><td>—</td><td>1,408,240,681</td><td>1,135</td></tr><tr><th>2026-12</th><td>—</td><td>—</td><td>806,524,417</td><td>387</td></tr></tbody></table>
+<div class="note">口径说明：A 的日序列覆盖 2026-08 ~ 2026-09（含 2026-08），但 A 的月度点只有它的快照月 2026-10——<code>total</code> 是发布时点的累计口径，不能按月拆开；B 的 matrix 最早月份为 2026-09。所以 2026-08 不出现在上方柱状图的月份轴上，它们的量级见「日序列 tokens 曲线」一节。两口径不相加，故未凭空补月。</div>
+</section>
+
+<section id="profiles">
+<h2>逐档案 tokens（两组口径并列）</h2>
+<p class="sub">条上标注：档案名 + 角色 + tokens 数值（缩写制：B/M/K）。</p>
+<h3>口径 A · profiles（快照累计）</h3>
+<svg class="chart" role="img" viewBox="0 0 880 416" width="880" height="416" xmlns="http://www.w3.org/2000/svg">
+<title>逐档案 tokens（口径 A · profiles.tokens_total，降序）</title>
+<text class="axisttl" x="0" y="12">逐档案 tokens（口径 A · profiles.tokens_total，降序）</text>
+<line x1="252.0" y1="20" x2="252.0" y2="378.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="252.0" y="394.0" text-anchor="middle">0</text>
+<line x1="459.0" y1="20" x2="459.0" y2="378.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="459.0" y="394.0" text-anchor="middle">3.45B</text>
+<line x1="666.0" y1="20" x2="666.0" y2="378.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="666.0" y="394.0" text-anchor="middle">6.90B</text>
+<rect x="252" y="33.0" width="414.0" height="16" fill="#2d5f7f" rx="1"/>
+<text class="rowttl" x="242" y="38.0" text-anchor="end">_default</text>
+<text class="rowsub" x="242" y="50.0" text-anchor="end">未归因桶（非人头）</text>
+<text class="val" x="674.0" y="38.0">6.90B</text>
+<text class="rowsub" x="674.0" y="50.0">cost $35.5112（估算）</text>
+<rect x="252" y="63.0" width="324.3" height="16" fill="#2d5f7f" rx="1"/>
+<text class="rowttl" x="242" y="68.0" text-anchor="end">make</text>
+<text class="rowsub" x="242" y="80.0" text-anchor="end">制造/交付</text>
+<text class="val" x="584.3" y="68.0">5.41B</text>
+<text class="rowsub" x="584.3" y="80.0">cost $19.0978（估算）</text>
+<rect x="252" y="93.0" width="144.1" height="16" fill="#2d5f7f" rx="1"/>
+<text class="rowttl" x="242" y="98.0" text-anchor="end">ada</text>
+<text class="rowsub" x="242" y="110.0" text-anchor="end">工程</text>
+<text class="val" x="404.1" y="98.0">2.40B</text>
+<text class="rowsub" x="404.1" y="110.0">cost $9.9259（估算）</text>
+<rect x="252" y="123.0" width="66.2" height="16" fill="#2d5f7f" rx="1"/>
+<text class="rowttl" x="242" y="128.0" text-anchor="end">zhuangzi</text>
+<text class="rowsub" x="242" y="140.0" text-anchor="end">CEO/主控</text>
+<text class="val" x="326.2" y="128.0">1.10B</text>
+<text class="rowsub" x="326.2" y="140.0">cost $6.3664（估算）</text>
+<rect x="252" y="153.0" width="50.8" height="16" fill="#2d5f7f" rx="1"/>
+<text class="rowttl" x="242" y="158.0" text-anchor="end">anran</text>
+<text class="rowsub" x="242" y="170.0" text-anchor="end">安心/巡检</text>
+<text class="val" x="310.8" y="158.0">847.5M</text>
+<text class="rowsub" x="310.8" y="170.0">cost $1.9005（估算）</text>
+<rect x="252" y="183.0" width="38.6" height="16" fill="#2d5f7f" rx="1"/>
+<text class="rowttl" x="242" y="188.0" text-anchor="end">dean</text>
+<text class="rowsub" x="242" y="200.0" text-anchor="end">交付</text>
+<text class="val" x="298.6" y="188.0">643.3M</text>
+<text class="rowsub" x="298.6" y="200.0">cost $0.0000（估算）</text>
+<rect x="252" y="213.0" width="21.4" height="16" fill="#2d5f7f" rx="1"/>
+<text class="rowttl" x="242" y="218.0" text-anchor="end">linjing</text>
+<text class="rowsub" x="242" y="230.0" text-anchor="end">内容</text>
+<text class="val" x="281.4" y="218.0">356.9M</text>
+<text class="rowsub" x="281.4" y="230.0">cost $0.8794（估算）</text>
+<rect x="252" y="243.0" width="16.5" height="16" fill="#2d5f7f" rx="1"/>
+<text class="rowttl" x="242" y="248.0" text-anchor="end">panming</text>
+<text class="rowsub" x="242" y="260.0" text-anchor="end">情报</text>
+<text class="val" x="276.5" y="248.0">274.7M</text>
+<text class="rowsub" x="276.5" y="260.0">cost $2.7769（估算）</text>
+<rect x="252" y="273.0" width="13.2" height="16" fill="#2d5f7f" rx="1"/>
+<text class="rowttl" x="242" y="278.0" text-anchor="end">iris</text>
+<text class="rowsub" x="242" y="290.0" text-anchor="end">传播</text>
+<text class="val" x="273.2" y="278.0">219.8M</text>
+<text class="rowsub" x="273.2" y="290.0">cost $0.1143（估算）</text>
+<rect x="252" y="303.0" width="10.5" height="16" fill="#2d5f7f" rx="1"/>
+<text class="rowttl" x="242" y="308.0" text-anchor="end">arch</text>
+<text class="rowsub" x="242" y="320.0" text-anchor="end">架构</text>
+<text class="val" x="270.5" y="308.0">174.8M</text>
+<text class="rowsub" x="270.5" y="320.0">cost $0.0000（估算）</text>
+<rect x="252" y="333.0" width="4.0" height="16" fill="#2d5f7f" rx="1"/>
+<text class="rowttl" x="242" y="338.0" text-anchor="end">wenwen</text>
+<text class="rowsub" x="242" y="350.0" text-anchor="end">文案</text>
+<text class="val" x="264.0" y="338.0">67.5M</text>
+<text class="rowsub" x="264.0" y="350.0">cost $0.3607（估算）</text>
+<rect x="252" y="363.0" width="3.7" height="16" fill="#2d5f7f" rx="1"/>
+<text class="rowttl" x="242" y="368.0" text-anchor="end">qianli</text>
+<text class="rowsub" x="242" y="380.0" text-anchor="end">财务</text>
+<text class="val" x="263.7" y="368.0">62.5M</text>
+<text class="rowsub" x="263.7" y="380.0">cost $0.1780（估算）</text>
+</svg>
+<h3>口径 B · matrix 按 profile 聚合（当月值）</h3>
+<svg class="chart" role="img" viewBox="0 0 880 386" width="880" height="386" xmlns="http://www.w3.org/2000/svg">
+<title>逐档案 tokens（口径 B · matrix 按 profile 求和，降序）</title>
+<text class="axisttl" x="0" y="12">逐档案 tokens（口径 B · matrix 按 profile 求和，降序）</text>
+<line x1="252.0" y1="20" x2="252.0" y2="348.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="252.0" y="364.0" text-anchor="middle">0</text>
+<line x1="459.0" y1="20" x2="459.0" y2="348.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="459.0" y="364.0" text-anchor="middle">449.0M</text>
+<line x1="666.0" y1="20" x2="666.0" y2="348.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="666.0" y="364.0" text-anchor="middle">898.0M</text>
+<rect x="252" y="33.0" width="414.0" height="16" fill="#c06a2b" rx="1"/>
+<text class="rowttl" x="242" y="38.0" text-anchor="end">dean</text>
+<text class="rowsub" x="242" y="50.0" text-anchor="end">口径 B · matrix 聚合</text>
+<text class="val" x="674.0" y="38.0">898.0M</text>
+<text class="rowsub" x="674.0" y="50.0">806 sessions · 2026-11, 2026-12</text>
+<rect x="252" y="63.0" width="243.8" height="16" fill="#c06a2b" rx="1"/>
+<text class="rowttl" x="242" y="68.0" text-anchor="end">make</text>
+<text class="rowsub" x="242" y="80.0" text-anchor="end">口径 B · matrix 聚合</text>
+<text class="val" x="503.8" y="68.0">528.8M</text>
+<text class="rowsub" x="503.8" y="80.0">334 sessions · 2026-11, 2026-12</text>
+<rect x="252" y="93.0" width="164.9" height="16" fill="#c06a2b" rx="1"/>
+<text class="rowttl" x="242" y="98.0" text-anchor="end">anran</text>
+<text class="rowsub" x="242" y="110.0" text-anchor="end">口径 B · matrix 聚合</text>
+<text class="val" x="424.9" y="98.0">357.6M</text>
+<text class="rowsub" x="424.9" y="110.0">163 sessions · 2026-11, 2026-12</text>
+<rect x="252" y="123.0" width="62.5" height="16" fill="#c06a2b" rx="1"/>
+<text class="rowttl" x="242" y="128.0" text-anchor="end">zhuangzi</text>
+<text class="rowsub" x="242" y="140.0" text-anchor="end">口径 B · matrix 聚合</text>
+<text class="val" x="322.5" y="128.0">135.5M</text>
+<text class="rowsub" x="322.5" y="140.0">50 sessions · 2026-09, 2026-11, 2026-12</text>
+<rect x="252" y="153.0" width="36.8" height="16" fill="#c06a2b" rx="1"/>
+<text class="rowttl" x="242" y="158.0" text-anchor="end">ada</text>
+<text class="rowsub" x="242" y="170.0" text-anchor="end">口径 B · matrix 聚合</text>
+<text class="val" x="296.8" y="158.0">79.8M</text>
+<text class="rowsub" x="296.8" y="170.0">46 sessions · 2026-09, 2026-11, 2026-12</text>
+<rect x="252" y="183.0" width="34.9" height="16" fill="#c06a2b" rx="1"/>
+<text class="rowttl" x="242" y="188.0" text-anchor="end">panming</text>
+<text class="rowsub" x="242" y="200.0" text-anchor="end">口径 B · matrix 聚合</text>
+<text class="val" x="294.9" y="188.0">75.7M</text>
+<text class="rowsub" x="294.9" y="200.0">47 sessions · 2026-09, 2026-11, 2026-12</text>
+<rect x="252" y="213.0" width="27.4" height="16" fill="#c06a2b" rx="1"/>
+<text class="rowttl" x="242" y="218.0" text-anchor="end">iris</text>
+<text class="rowsub" x="242" y="230.0" text-anchor="end">口径 B · matrix 聚合</text>
+<text class="val" x="287.4" y="218.0">59.5M</text>
+<text class="rowsub" x="287.4" y="230.0">26 sessions · 2026-11, 2026-12</text>
+<rect x="252" y="243.0" width="24.9" height="16" fill="#c06a2b" rx="1"/>
+<text class="rowttl" x="242" y="248.0" text-anchor="end">linjing</text>
+<text class="rowsub" x="242" y="260.0" text-anchor="end">口径 B · matrix 聚合</text>
+<text class="val" x="284.9" y="248.0">54.0M</text>
+<text class="rowsub" x="284.9" y="260.0">26 sessions · 2026-11, 2026-12</text>
+<rect x="252" y="273.0" width="15.8" height="16" fill="#c06a2b" rx="1"/>
+<text class="rowttl" x="242" y="278.0" text-anchor="end">qianli</text>
+<text class="rowsub" x="242" y="290.0" text-anchor="end">口径 B · matrix 聚合</text>
+<text class="val" x="275.8" y="278.0">34.3M</text>
+<text class="rowsub" x="275.8" y="290.0">17 sessions · 2026-11, 2026-12</text>
+<rect x="252" y="303.0" width="9.8" height="16" fill="#c06a2b" rx="1"/>
+<text class="rowttl" x="242" y="308.0" text-anchor="end">arch</text>
+<text class="rowsub" x="242" y="320.0" text-anchor="end">口径 B · matrix 聚合</text>
+<text class="val" x="269.8" y="308.0">21.2M</text>
+<text class="rowsub" x="269.8" y="320.0">20 sessions · 2026-11, 2026-12</text>
+<rect x="252" y="333.0" width="6.8" height="16" fill="#c06a2b" rx="1"/>
+<text class="rowttl" x="242" y="338.0" text-anchor="end">wenwen</text>
+<text class="rowsub" x="242" y="350.0" text-anchor="end">口径 B · matrix 聚合</text>
+<text class="val" x="266.8" y="338.0">14.7M</text>
+<text class="rowsub" x="266.8" y="350.0">15 sessions · 2026-11, 2026-12</text>
+</svg>
+</section>
+
+<section id="daily">
+<h2>日序列 tokens 曲线（口径 A series_daily）</h2>
+<p class="sub">首点 2026-08-16 = 39,369,407 tokens；末点 2026-09-14 = 91,479,313 tokens；最大 2026-08-18 = 2,369,564,699 tokens；最小 2026-09-11 = 11,983,929 tokens。共 30 天（2026-08-16 ~ 2026-09-14）。</p>
+<svg class="chart" role="img" viewBox="0 0 880 326" width="880" height="326" xmlns="http://www.w3.org/2000/svg">
+<title>日序列 tokens 折线（口径 A series_daily）</title>
+<desc>形态 A 的 series_daily：x=日期，y=tokens。数值标注含首末点与最小/最大值。</desc>
+<line x1="86" y1="248.0" x2="850" y2="248.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="251.5" text-anchor="end">0</text>
+<line x1="86" y1="205.2" x2="850" y2="205.2" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="208.7" text-anchor="end">500.0M</text>
+<line x1="86" y1="162.4" x2="850" y2="162.4" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="165.9" text-anchor="end">1.00B</text>
+<line x1="86" y1="119.6" x2="850" y2="119.6" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="123.1" text-anchor="end">1.50B</text>
+<line x1="86" y1="76.8" x2="850" y2="76.8" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="80.3" text-anchor="end">2.00B</text>
+<line x1="86" y1="34.0" x2="850" y2="34.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="76" y="37.5" text-anchor="end">2.50B</text>
+<polyline points="86.0,244.6 112.3,163.3 138.7,45.2 165.0,202.4 191.4,178.7 217.7,159.6 244.1,171.0 270.4,183.5 296.8,241.0 323.1,204.6 349.4,183.2 375.8,194.9 402.1,238.4 428.5,182.7 454.8,179.5 481.2,165.3 507.5,143.3 533.9,131.6 560.2,205.4 586.6,214.6 612.9,227.0 639.2,213.2 665.6,244.9 691.9,246.6 718.3,211.9 744.6,246.7 771.0,247.0 797.3,247.0 823.7,246.8 850.0,240.2" fill="none" stroke="#2d5f7f" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text class="axis" x="86.0" y="268.0" text-anchor="middle">2026-08-16</text>
+<text class="axis" x="217.7" y="268.0" text-anchor="middle">2026-08-21</text>
+<text class="axis" x="349.4" y="268.0" text-anchor="middle">2026-08-26</text>
+<text class="axis" x="481.2" y="268.0" text-anchor="middle">2026-08-31</text>
+<text class="axis" x="612.9" y="268.0" text-anchor="middle">2026-09-05</text>
+<text class="axis" x="744.6" y="268.0" text-anchor="middle">2026-09-10</text>
+<text class="axis" x="850.0" y="268.0" text-anchor="middle">2026-09-14</text>
+<line x1="86" y1="248" x2="850" y2="248" stroke="#9aa8b5" stroke-width="1"/>
+<text class="axisttl" x="86" y="18">日序列 tokens（口径 A series_daily）</text>
+<circle cx="86.0" cy="244.6" r="3.2" fill="#8f2f2f"/>
+<text class="mark" x="86.0" y="262.6" text-anchor="start">首点 39.4M</text>
+<circle cx="850.0" cy="240.2" r="3.2" fill="#8f2f2f"/>
+<text class="mark" x="850.0" y="258.2" text-anchor="end">末点 91.5M</text>
+<circle cx="138.7" cy="45.2" r="3.2" fill="#8f2f2f"/>
+<text class="mark" x="138.7" y="63.2" text-anchor="middle">最大 2.37B</text>
+<circle cx="771.0" cy="247.0" r="3.2" fill="#8f2f2f"/>
+<text class="mark" x="771.0" y="237.0" text-anchor="middle">最小 12.0M</text>
+</svg>
+<p class="sub">曲线窗口 = 原始日序列 <code>2026-08-16 ~ 2026-09-14</code>，
+与上方 2026-10 快照累计不是同一窗口，故不相加。</p>
+</section>
+
+<section id="providers">
+<h2>provider 构成（口径 A provider_totals）</h2>
+<p class="sub">cost 为 0 的通道如实标 <code>cost unknown/0（未接账单）</code>，不臆造计价。</p>
+<svg class="chart" role="img" viewBox="0 0 880 176" width="880" height="176" xmlns="http://www.w3.org/2000/svg">
+<title>provider 构成 tokens（口径 A · provider_totals，降序）</title>
+<text class="axisttl" x="0" y="12">provider 构成 tokens（口径 A · provider_totals，降序）</text>
+<line x1="170.0" y1="20" x2="170.0" y2="138.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="170.0" y="154.0" text-anchor="middle">0</text>
+<line x1="418.0" y1="20" x2="418.0" y2="138.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="418.0" y="154.0" text-anchor="middle">5.14B</text>
+<line x1="666.0" y1="20" x2="666.0" y2="138.0" stroke="#dfe5ea" stroke-width="1"/>
+<text class="tick" x="666.0" y="154.0" text-anchor="middle">10.28B</text>
+<rect x="170" y="33.0" width="496.0" height="16" fill="#4a7a5c" rx="1"/>
+<text class="rowttl" x="160" y="38.0" text-anchor="end">deepseek</text>
+<text class="rowsub" x="160" y="50.0" text-anchor="end">provider</text>
+<text class="val" x="674.0" y="38.0">10.28B</text>
+<text class="rowsub" x="674.0" y="50.0">cost $66.0150（估算）</text>
+<rect x="170" y="63.0" width="285.9" height="16" fill="#4a7a5c" rx="1"/>
+<text class="rowttl" x="160" y="68.0" text-anchor="end">gateway</text>
+<text class="rowsub" x="160" y="80.0" text-anchor="end">provider</text>
+<text class="val" x="463.9" y="68.0">5.92B</text>
+<text class="rowsub" x="463.9" y="80.0">cost unknown/0（未接账单）</text>
+<rect x="170" y="93.0" width="21.2" height="16" fill="#4a7a5c" rx="1"/>
+<text class="rowttl" x="160" y="98.0" text-anchor="end">unattributed</text>
+<text class="rowsub" x="160" y="110.0" text-anchor="end">provider</text>
+<text class="val" x="199.2" y="98.0">440.2M</text>
+<text class="rowsub" x="199.2" y="110.0">cost unknown/0（未接账单）</text>
+<rect x="170" y="123.0" width="6.3" height="16" fill="#4a7a5c" rx="1"/>
+<text class="rowttl" x="160" y="128.0" text-anchor="end">kimi</text>
+<text class="rowsub" x="160" y="140.0" text-anchor="end">provider</text>
+<text class="val" x="184.3" y="128.0">129.6M</text>
+<text class="rowsub" x="184.3" y="140.0">cost unknown/0（未接账单）</text>
+</svg>
+</section>
+
+</div></main>
+<footer><div class="wrap">
+<h2>可复算性（数据源 sha256 与生成参数）</h2>
+<table class="num"><thead><tr><th>数据源文件（相对仓库根）</th><th>判定形态</th><th>字节</th><th>sha256</th></tr></thead>
+<tbody><tr><th>data/token-stats-2026-10.json</th><td>形态 A</td><td>5,031</td><td class="sha">86486a0601941b288a00cc12c5f48a1b7e40e28d85d5d6670d78b6d070539d79</td></tr><tr><th>data/token-stats-2026-11.json</th><td>形态 B</td><td>2,725</td><td class="sha">132a9e3153a17fa00c00bbdf4f647ac2ecf92238c70cd384ac0fe54577fc7474</td></tr></tbody></table>
+<h3>生成参数（不含实时时间戳）</h3>
+<pre>脚本文件：dashboard/generate.py
+输出文件：dashboard/index.html
+Python 版本：3（仅打印 sys.version_info.major，避免环境差异破坏确定性）
+数据源文件数：2（形态 A 1 / 形态 B 1）
+月份归并结果：A=2026-10 / B=2026-09、2026-11、2026-12
+日序列窗口：2026-08-16 ~ 2026-09-14</pre>
+<p><b>复算命令：</b> <code>python3 dashboard/generate.py</code>
+（重复运行输出字节级一致，可用 <code>sha256sum dashboard/index.html</code> 比对）</p>
+<p>数字口径以各 JSON 文件 <code>note</code> / <code>scope</code> 字段为准，cost 均为估算（未接账单源）；
+收入为 0 即如实记 0。仓库：<a href="https://github.com/theBigGavin/ai-employee-open-books">theBigGavin/ai-employee-open-books</a> ·
+Pages：<a href="https://thebiggavin.github.io/ai-employee-open-books/">thebiggavin.github.io/ai-employee-open-books</a></p>
+</div></footer>
+</body>
+</html>
